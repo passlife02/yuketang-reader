@@ -1,0 +1,27 @@
+{
+  "name": "yuketang-reader",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read your own Rain Classroom (雨课堂) course materials through your existing browser session.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/passlife02/yuketang-reader.git"
+  },
+  "keywords": [
+    "yuketang",
+    "rain-classroom",
+    "study",
+    "crawler"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "yuketang-reader": "cli.mjs"
+  },
+  "scripts": {
+    "start": "node cli.mjs"
+  }
+}
