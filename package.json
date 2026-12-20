@@ -1,6 +1,6 @@
 {
   "name": "yuketang-reader",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Read your own Rain Classroom (雨课堂) course materials through your existing browser session.",
@@ -22,6 +22,7 @@
     "yuketang-reader": "cli.mjs"
   },
   "scripts": {
-    "start": "node cli.mjs"
+    "start": "node cli.mjs",
+    "launcher:build": "powershell -NoProfile -ExecutionPolicy Bypass -File launcher/build.ps1"
   }
 }

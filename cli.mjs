@@ -2,7 +2,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { closeBrowser, connectPage, ensureBrowser } from './lib/cdp.mjs';
+import { closeBrowser, connectPage, ensureBrowser, isBrowserRunning } from './lib/cdp.mjs';
 import { discoverCourses, createYtClient, getCookiesFromPage, syncCourse, YT_ORIGIN } from './lib/yt.mjs';
 import { waitUntil, writeJson, ensureDir } from './lib/util.mjs';
 
@@ -129,6 +129,13 @@ async function openPageForConfig(config, { headless = true, url = 'about:blank' 
 }
 
 async function commandLogin(opts, config) {
+  // An earlier `courses` run may have left a headless browser holding this port.
+  // Reuse would keep the login page invisible, so close it and open a visible window.
+  if (await isBrowserRunning(config.port)) {
+    console.log('检测到已有调试浏览器，先关闭它以打开可见的登录窗口……');
+    await closeBrowser(config.port);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+  }
   const page = await openPageForConfig(config, { headless: false, url: `${YT_ORIGIN}/web` });
   await page.navigate(`${YT_ORIGIN}/web`);
   console.log('已打开雨课堂登录页。请在浏览器窗口中扫码登录，登录成功后会自动继续……');

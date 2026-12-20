@@ -7,6 +7,7 @@
 
 ## 特点
 
+- **Windows 一键图形版**：仓库自带 `yuketang-reader.exe`，双击即可登录、勾选课程并下载（见「Windows 一键版」）。
 - **零依赖**：只要求 Node.js 22+ 和本机已安装的 Chrome / Chromium / Edge。
 - **复用浏览器登录**：用独立浏览器配置目录，通过扫码登录一次；脚本运行时从浏览器读取 cookie，不另外保存 cookie 文件。
 - **自动发现课程**：从“我听的课”页面自动识别课程名、教师、班级、学期与 `classroom_id`，无需改动代码。
@@ -22,6 +23,23 @@
 - Node.js **22 或更新版本**（需要全局 `fetch` 与 `WebSocket`）。
 - Chrome、Chromium 或 Edge。
   - 找不到浏览器时可设置环境变量 `CHROME_PATH`（Windows 示例：`set CHROME_PATH=C:\Program Files\Google\Chrome\Application\chrome.exe`）。
+
+## Windows 一键版（推荐）
+
+仓库根目录的 `yuketang-reader.exe` 是一个图形界面启动器（C# WinForms，编译自 `launcher/Program.cs`，使用 Windows 自带的 .NET Framework 4.8，无需安装 Visual Studio 或 .NET SDK）。它本身不重复实现接口，只是自动调用本仓库的 `node cli.mjs`，所以仍需先安装 **Node.js 22+** 和 **Chrome / Edge**。
+
+1. 克隆或下载本仓库，双击 `yuketang-reader.exe`。
+2. 首次使用点「登录雨课堂」，在打开的浏览器窗口里用微信或雨课堂 App 扫码；登录成功后程序会自动关闭登录窗口并读取课程。
+3. 在列表里勾选要下载的课程（默认勾选最新学期的全部课程，可自行取消），选择保存目录。
+4. 点「开始下载所选课程」，等待日志显示完成；之后可点「打开文件夹」查看输出的 `courses.json`、课件图片、试卷与课后测 JSON。
+
+重新编译启动器（修改 `launcher/Program.cs` 后）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher\build.ps1
+```
+
+或 `npm run launcher:build`。启动器额外支持环境变量 `YUKETANG_READER_PROFILE`（浏览器配置目录）、`YUKETANG_READER_OUT`（输出目录）、`YUKETANG_READER_PORT`（调试端口）；`yuketang-reader.exe --diagnose <文件>` 可输出环境诊断，`--version` 查看版本。
 
 ## 快速开始
 
