@@ -15,16 +15,16 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("yuketang-reader 的 Windows 一键启动器")]
 [assembly: System.Reflection.AssemblyProduct("yuketang-reader")]
 [assembly: System.Reflection.AssemblyCompany("yuketang-reader")]
-[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.2.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.2.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.3.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.3.0")]
 
 namespace YuketangReaderLauncher
 {
     internal static class Program
     {
         public const string AppName = "雨课堂资料下载器";
-        public const string AppVersion = "0.2.0";
+        public const string AppVersion = "0.3.0";
         public const string RepoUrl = "https://github.com/passlife02/yuketang-reader";
 
         [STAThread]
@@ -328,6 +328,7 @@ namespace YuketangReaderLauncher
         private Button _btnRefresh;
         private Button _btnBrowse;
         private Button _btnOpen;
+        private Button _btnHtml;
         private Button _btnSync;
         private ProgressBar _bar;
 
@@ -651,11 +652,12 @@ namespace YuketangReaderLauncher
             // Output directory row
             TableLayoutPanel outRow = new TableLayoutPanel();
             outRow.Dock = DockStyle.Fill;
-            outRow.ColumnCount = 4;
+            outRow.ColumnCount = 5;
             outRow.RowCount = 1;
             outRow.Margin = new Padding(0, 8, 0, 2);
             outRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             outRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            outRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             outRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             outRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             Label outLabel = new Label();
@@ -686,6 +688,10 @@ namespace YuketangReaderLauncher
                     if (dlg.ShowDialog(this) == DialogResult.OK) _outBox.Text = dlg.SelectedPath;
                 }
             };
+            _btnHtml = MakeButton("打开资料页", 108, 30, Theme.Accent, Color.White, Theme.AccentDark, false);
+            _btnHtml.Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Bold);
+            _btnHtml.Margin = new Padding(0, 4, 6, 2);
+            _btnHtml.Click += (s, e) => OpenHtmlPage();
             _btnOpen = MakeButton("打开文件夹", 98, 30, Color.White, Theme.Ink, Color.FromArgb(241, 245, 249), true);
             _btnOpen.Font = new Font("Microsoft YaHei UI", 9f);
             _btnOpen.Margin = new Padding(0, 4, 0, 2);
@@ -693,7 +699,8 @@ namespace YuketangReaderLauncher
             outRow.Controls.Add(outLabel, 0, 0);
             outRow.Controls.Add(_outBox, 1, 0);
             outRow.Controls.Add(_btnBrowse, 2, 0);
-            outRow.Controls.Add(_btnOpen, 3, 0);
+            outRow.Controls.Add(_btnHtml, 3, 0);
+            outRow.Controls.Add(_btnOpen, 4, 0);
             body.Controls.Add(outRow, 0, 4);
 
             Label logLabel = new Label();
@@ -1202,12 +1209,19 @@ namespace YuketangReaderLauncher
                     _bar.Style = ProgressBarStyle.Continuous;
                     _bar.Value = 100;
                 }
+                bool hasHtml = File.Exists(Path.Combine(outDir, "index.html"));
                 string msg = "下载完成！\n\n保存位置：" + outDir + "\n课程：" + selected.Count + " 门" +
                     (failed > 0 ? "\n其中有 " + failed + " 项失败，详情见运行日志。" : "") +
                     (reportOk ? "" : "\n\n提示：详见运行日志。") +
-                    "\n\n是否立即打开保存文件夹？";
+                    (hasHtml
+                        ? "\n\nHTML 资料页已经生成，课件、课后测和试卷都整理在一起，离线也能看。\n\n是否立即打开资料页查看？"
+                        : "\n\nHTML 资料页这次没有生成成功（详见运行日志，也可以稍后运行 node cli.mjs html 重试）。\n\n是否立即打开保存文件夹？");
                 DialogResult dr = MessageBox.Show(this, msg, Program.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-                if (dr == DialogResult.Yes) OpenOutputFolder(false);
+                if (dr == DialogResult.Yes)
+                {
+                    if (hasHtml) OpenHtmlPage();
+                    else OpenOutputFolder(false);
+                }
             }
             else
             {
@@ -1244,6 +1258,26 @@ namespace YuketangReaderLauncher
             catch (Exception ex)
             {
                 MessageBox.Show(this, "无法打开文件夹：" + ex.Message, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void OpenHtmlPage()
+        {
+            try
+            {
+                string indexPath = Path.Combine(GetOutputDir(), "index.html");
+                if (!File.Exists(indexPath))
+                {
+                    MessageBox.Show(this,
+                        "还没有可以打开的资料页。\n\n请先勾选课程并点击「开始下载所选课程」；下载完成后会自动在这里生成 index.html。\n\n也可以点「打开文件夹」查看已下载的原始资料。",
+                        Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                Process.Start(new ProcessStartInfo(indexPath) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "无法打开资料页：" + ex.Message, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 

@@ -1,6 +1,6 @@
 # yuketang-reader
 
-读取**你自己雨课堂账号**里本来就能看到的课程内容，并把课件幻灯片、试卷和课后测保存为本地 JSON 与图片的小工具。
+读取**你自己雨课堂账号**里本来就能看到的课程内容，并把课件幻灯片、试卷和课后测保存为本地 JSON、图片，以及可以直接在浏览器里查看的离线 HTML 资料页的小工具。
 
 > 仅供个人学习备份。请遵守学校、教师和雨课堂/学堂在线的使用规定，不要公开传播课程资料。
 > 本项目与雨课堂、学堂在线官方无关，也不提供绕过权限、付费或考试限制的功能。
@@ -8,6 +8,7 @@
 ## 特点
 
 - **Windows 一键图形版**：仓库自带 `yuketang-reader.exe`，双击即可登录、勾选课程并下载（见「Windows 一键版」）。
+- **离线 HTML 资料页**：同步完成后自动在输出目录生成 `index.html`（全部课程总览）和每门课一个 `<课程名>.html`；课件缩略图可放大翻页，课后测和试卷的题干、答案、得分、错题都能直接查看，不需要联网。
 - **零依赖**：只要求 Node.js 22+ 和本机已安装的 Chrome / Chromium / Edge。
 - **复用浏览器登录**：用独立浏览器配置目录，通过扫码登录一次；脚本运行时从浏览器读取 cookie，不另外保存 cookie 文件。
 - **自动发现课程**：从“我听的课”页面自动识别课程名、教师、班级、学期与 `classroom_id`，无需改动代码。
@@ -31,7 +32,7 @@
 1. 克隆或下载本仓库，双击 `yuketang-reader.exe`。
 2. 首次使用点「登录雨课堂」，在打开的浏览器窗口里用微信或雨课堂 App 扫码；登录成功后程序会自动关闭登录窗口并读取课程。
 3. 在列表里勾选要下载的课程（默认勾选最新学期的全部课程，可自行取消），选择保存目录。
-4. 点「开始下载所选课程」，等待日志显示完成；之后可点「打开文件夹」查看输出的 `courses.json`、课件图片、试卷与课后测 JSON。
+4. 点「开始下载所选课程」，等待日志显示完成。同步结束后会自动生成 HTML 资料页，并询问是否立即打开；也可以随时点保存目录旁的「打开资料页」（或「打开文件夹」查看原始 `courses.json`、课件图片、试卷与课后测 JSON）。
 
 重新编译启动器（修改 `launcher/Program.cs` 后）：
 
@@ -59,9 +60,12 @@ node cli.mjs courses
 node cli.mjs sync --course 12345678 --course "课程名关键词"
 # 或读取全部已发现课程
 node cli.mjs sync --all
+
+# 4. 仅根据已经同步好的本地数据重新生成 HTML 资料页（不登录、不联网）
+node cli.mjs html
 ```
 
-默认数据输出到当前目录的 `output/`，该目录已写入 `.gitignore`。
+默认数据输出到当前目录的 `output/`，该目录已写入 `.gitignore`。直接用浏览器打开 `output/index.html` 就可以查看所有已下载课程；每门课对应单独的 HTML（如 `output/机器学习与智能数据处理.html`）。
 
 ## 命令
 
@@ -69,6 +73,7 @@ node cli.mjs sync --all
 node cli.mjs login   [--port 9333] [--profile <目录>] [--timeout 300]
 node cli.mjs courses [--port 9333] [--profile <目录>] [--out <目录>]
 node cli.mjs sync (--all | --course <课堂ID|课程名关键词> ...) [选项]
+node cli.mjs html    [--out <目录>] [--course <课堂ID|课程名关键词> ...]
 node cli.mjs stop    [--port 9333]
 node cli.mjs help
 ```
@@ -96,6 +101,7 @@ node cli.mjs help
 | `--skip-slides` | 跳过课件 |
 | `--skip-quizzes` | 跳过课后测 |
 | `--skip-exams` | 跳过试卷/作业 |
+| `--no-html` | 同步结束后不自动生成 HTML 资料页（之后仍可运行 `node cli.mjs html`） |
 | `--timeout <秒>` | 仅 `login` 使用：等待扫码的超时时间，默认 300 秒 |
 
 ## 输出结构
@@ -104,6 +110,8 @@ node cli.mjs help
 output/
 ├─ courses.json                 # 发现的课程列表
 ├─ sync-report.json             # 本次运行汇总
+├─ index.html                   # 离线资料页：全部课程总览
+├─ <课程名>.html                # 离线资料页：每门课程单独的课件/课后测/试卷
 └─ <classroom_id>/
    ├─ course.json               # 课程元信息（名称、教师、班级、学期…）
    ├─ chapters.json             # 章节接口原始响应
@@ -119,6 +127,9 @@ output/
 
 说明：
 
+- 每门课的 HTML 只引用同目录下的图片，不引用网络脚本或在线样式；整个 `output/` 文件夹复制/移动到别处后仍可离线打开。生成 HTML 不会额外下载图片，只会使用已同步到本地的课件图片与答题图片。
+- 如果同步时用了 `--no-images` 或只下载了部分幻灯片图片，HTML 里仍会显示课件目录与已有图片；概览会标明已保存的图片数量，重新同步补全图片后运行 `node cli.mjs html` 即可更新资料页。
+- `node cli.mjs html --course <关键词>` 可以只生成指定课程；生成过程不会调用雨课堂接口，也不需要登录。
 - 文件名前缀按章节中的学习单元顺序编号；名称经过 Windows 兼容清理。
 - 一个课件包含多份 PPT 时，`presentations` 数组会保留原始顺序；图片按 `presentationId` 分目录。
 - JSON 中保留了雨课堂接口的部分原始字段（包括答案、得分、成绩记录等）。这些是你的个人学习数据，**不要提交到公开仓库**。

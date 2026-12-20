@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import os from 'node:os';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { closeBrowser, connectPage, ensureBrowser, isBrowserRunning } from './lib/cdp.mjs';
+import { buildSite, listSyncedCourses } from './lib/html.mjs';
 import { discoverCourses, createYtClient, getCookiesFromPage, syncCourse, YT_ORIGIN } from './lib/yt.mjs';
 import { waitUntil, writeJson, ensureDir } from './lib/util.mjs';
 
@@ -23,6 +25,7 @@ const HELP = `yuketang-reader — 雨课堂课程资料读取工具
 
   node cli.mjs sync (--all | --course <课堂ID|课程名关键词> ...)
       读取所选课程的学习内容、课件图片、试卷与课后测，写入 output/<课堂ID>/。
+      同步结束后会自动在 output/ 生成 index.html 和每门课一个 HTML 资料页。
 
       可用选项：
         --out <目录>         输出目录（默认 ./output）
@@ -34,6 +37,12 @@ const HELP = `yuketang-reader — 雨课堂课程资料读取工具
         --skip-slides        跳过课件
         --skip-quizzes       跳过课后测/小测
         --skip-exams         跳过试卷/作业
+        --no-html            同步后不自动生成 HTML 资料页
+
+  node cli.mjs html [--out <目录>] [--course <课堂ID|课程名关键词> ...]
+      不登录、不联网：根据已经同步到 output 里的数据，重新生成 HTML 资料页。
+      output/index.html 是课程总览；每门课程在 output/ 下生成单独的 <课程名>.html，
+      课件缩略图、课后测和试卷都可以直接在浏览器里离线查看。
 
   node cli.mjs stop    [--port 9333]
       关闭由本工具启动的调试浏览器。
@@ -45,7 +54,7 @@ const HELP = `yuketang-reader — 雨课堂课程资料读取工具
 function parseArgs(argv) {
   const opts = { _: [], course: [], leaf: [] };
   const valueKeys = new Set(['port', 'profile', 'out', 'course', 'leaf', 'timeout']);
-  const boolKeys = new Set(['all', 'force', 'no-images', 'skip-slides', 'skip-quizzes', 'skip-exams', 'help']);
+  const boolKeys = new Set(['all', 'force', 'no-images', 'skip-slides', 'skip-quizzes', 'skip-exams', 'no-html', 'help']);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--') {
@@ -227,9 +236,32 @@ async function commandSync(opts, config) {
     });
     console.log(`\n输出目录：${config.out}`);
     if (failures.length) console.log(`有 ${failures.length} 门课程出错，详见 sync-report.json`);
+    if (!opts['no-html']) {
+      try {
+        console.log('\n正在生成 HTML 资料页…');
+        const site = await buildSite(config.out, { log: (message) => console.log(message) });
+        console.log(`HTML 资料页已生成：${site.index}`);
+      } catch (error) {
+        console.error(`生成 HTML 资料页失败：${error.message || error}`);
+        console.error('课程数据已经保存；可先运行 node cli.mjs html 重试生成 HTML。');
+      }
+    }
   } finally {
     page.close();
   }
+}
+
+async function commandHtml(opts, config) {
+  if (!fs.existsSync(config.out)) throw new Error(`输出目录不存在：${config.out}。请先运行 sync 下载课程。`);
+  const courses = listSyncedCourses(config.out);
+  if (!courses.length) throw new Error('输出目录里还没有已同步的课程数据。请先运行 sync 下载课程。');
+  let only = null;
+  if (opts.course.length) {
+    only = new Set(matchCourses(courses, opts.course).map((c) => c.classroomId));
+  }
+  const site = await buildSite(config.out, { only, log: (message) => console.log(message) });
+  console.log(`\nHTML 资料页已生成：${site.index}`);
+  console.log('在文件管理器里双击 index.html 即可浏览；每门课程对应一个 HTML 文件。');
 }
 
 async function main() {
@@ -250,6 +282,8 @@ async function main() {
       return commandCourses(config);
     case 'sync':
       return commandSync(opts, config);
+    case 'html':
+      return commandHtml(opts, config);
     default:
       throw new Error(`未知命令：${command}。使用 node cli.mjs help 查看帮助。`);
   }
