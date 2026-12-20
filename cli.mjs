@@ -7,7 +7,9 @@ import { discoverCourses, createYtClient, getCookiesFromPage, syncCourse, YT_ORI
 import { waitUntil, writeJson, ensureDir } from './lib/util.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_PROFILE = path.join(os.homedir(), '.yuketang-reader', 'chrome-profile');
+const DEFAULT_PROFILE = process.platform === 'win32'
+  ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'yuketang-reader', 'chrome-profile')
+  : path.join(os.homedir(), '.yuketang-reader', 'chrome-profile');
 const DEFAULT_PORT = 9333;
 
 const HELP = `yuketang-reader — 雨课堂课程资料读取工具
@@ -24,7 +26,7 @@ const HELP = `yuketang-reader — 雨课堂课程资料读取工具
 
       可用选项：
         --out <目录>         输出目录（默认 ./output）
-        --profile <目录>     浏览器用户数据目录（默认 ~/.yuketang-reader/chrome-profile）
+        --profile <目录>     浏览器用户数据目录（Windows 默认 %LOCALAPPDATA%\yuketang-reader\chrome-profile；其他系统默认 ~/.yuketang-reader/chrome-profile）
         --port <端口>        远程调试端口（默认 9333）
         --leaf <leafId>      只处理指定的学习单元（可重复，用于增量/测试）
         --no-images          只保存课件元数据，不下载幻灯片图片

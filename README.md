@@ -41,7 +41,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File launcher\build.ps1
 
 或 `npm run launcher:build`。启动器额外支持环境变量 `YUKETANG_READER_PROFILE`（浏览器配置目录）、`YUKETANG_READER_OUT`（输出目录）、`YUKETANG_READER_PORT`（调试端口）；`yuketang-reader.exe --diagnose <文件>` 可输出环境诊断，`--version` 查看版本。
 
-小提示：程序打开后会自动检查雨课堂登录状态并读取课程列表；如果提示 `Chrome 已启动但调试端口 9333 未就绪`，新版本会先自动关闭本工具专用配置目录下残留的 Chrome（例如上次运行留下但端口不同的调试浏览器），再重新启动到正确端口。Chrome 的启动详情写入浏览器配置目录下的 `chrome-launch.log`（默认 `~/.yuketang-reader/chrome-profile/chrome-launch.log`）。
+小提示：程序打开后会自动检查雨课堂登录状态并读取课程列表；如果提示 `Chrome 已启动但调试端口 9333 未就绪`，新版本会先自动关闭本工具专用配置目录下残留的 Chrome（例如上次运行留下但端口不同的调试浏览器），再重新启动到正确端口。Chrome 的启动详情写入浏览器配置目录下的 `chrome-launch.log`（Windows 默认 `%LOCALAPPDATA%\yuketang-reader\chrome-profile\chrome-launch.log`）。Windows 默认配置目录是 `%LOCALAPPDATA%\yuketang-reader\chrome-profile`；其他系统为 `~/.yuketang-reader/chrome-profile`。
 
 ## 快速开始
 
@@ -75,10 +75,10 @@ node cli.mjs help
 
 ### 账号安全与登录
 
-- 工具会启动一个独立的浏览器配置目录，默认在 `~/.yuketang-reader/chrome-profile`。
+- 工具会启动一个独立的浏览器配置目录：Windows 默认在 `%LOCALAPPDATA%\yuketang-reader\chrome-profile`，其他系统默认在 `~/.yuketang-reader/chrome-profile`。
 - 登录只能通过 `login` 命令在浏览器窗口中扫码完成。
 - 工具不会另外保存 cookie 文件；cookie 只在运行时从浏览器读取到内存中，用于调用你当前账号本来就有权限访问的接口。
-- 登录状态保存在你本机的浏览器配置目录中（默认 `~/.yuketang-reader/chrome-profile`），它和 `output/` 都不应提交到仓库。
+- 登录状态保存在你本机的浏览器配置目录中（Windows 默认 `%LOCALAPPDATA%\yuketang-reader\chrome-profile`，其他系统默认 `~/.yuketang-reader/chrome-profile`），它和 `output/` 都不应提交到仓库。
 - `stop` 只关闭监听本工具调试端口的浏览器。若你同时用这个端口调试其他东西，请勿执行 `stop`。
 
 ### `sync` 选项
@@ -88,7 +88,7 @@ node cli.mjs help
 | `--all` | 处理“我听的课”中发现的全部课程（包括历史学期，第一次使用建议先加 `--no-images` 试跑） |
 | `--course <值>` | 选择课程；可以是 `classroom_id` 或课程名关键词，可重复 |
 | `--out <目录>` | 输出目录，默认 `./output` |
-| `--profile <目录>` | 浏览器用户数据目录，默认 `~/.yuketang-reader/chrome-profile` |
+| `--profile <目录>` | 浏览器用户数据目录，Windows 默认 `%LOCALAPPDATA%\yuketang-reader\chrome-profile`，其他系统默认 `~/.yuketang-reader/chrome-profile` |
 | `--port <端口>` | Chrome 远程调试端口，默认 `9333` |
 | `--leaf <leafId>` | 只处理指定学习单元，可重复；用于增量或调试 |
 | `--no-images` | 不下载幻灯片图片，只保存元数据 JSON |
@@ -214,7 +214,7 @@ node cli.mjs login
 
 ## 隐私和合规
 
-- 不要把 `output/`、浏览器配置目录（默认 `~/.yuketang-reader/`）或任何 cookie 提交到 Git 仓库。
+- 不要把 `output/`、浏览器配置目录（Windows 默认 `%LOCALAPPDATA%\yuketang-reader\`，其他系统默认 `~/.yuketang-reader/`）或任何 cookie 提交到 Git 仓库。
 - 工具不会上传数据到第三方，也没有遥测。
 - 工具只尝试读取当前登录账号本来就能看到的内容，不绕过权限、付费或考试时间限制。
 - 课程课件、试题的版权归学校、教师或平台所有；公开传播前请自行确认授权。
