@@ -1117,8 +1117,16 @@ namespace YuketangReaderLauncher
             {
                 SetStatus("登录未完成，详情见运行日志", Theme.Danger);
                 SetBusy(false, null);
+                string detail = (r.StdErr ?? string.Empty).Trim();
+                if (detail.Length == 0) detail = (r.StdOut ?? string.Empty).Trim();
+                if (detail.Length > 0)
+                {
+                    string[] detailLines = detail.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (detailLines.Length > 0) detail = detailLines[detailLines.Length - 1].Trim();
+                }
+                if (detail.Length == 0) detail = "请查看下方运行日志。";
                 MessageBox.Show(this,
-                    "登录没有完成。请重新点击「登录雨课堂」，并确保在打开的浏览器窗口中用微信扫描二维码。\n\n如果浏览器没有弹出，请查看下方运行日志（也可能被其他窗口挡住了）。",
+                    "登录没有完成：\n\n" + detail + "\n\n请重新点击「登录雨课堂」。正常会自动弹出雨课堂扫码窗口；如果仍然失败，请把上方提示和下方运行日志发给开发者。",
                     Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }

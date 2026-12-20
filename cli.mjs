@@ -134,7 +134,7 @@ async function commandLogin(opts, config) {
   if (await isBrowserRunning(config.port)) {
     console.log('检测到已有调试浏览器，先关闭它以打开可见的登录窗口……');
     await closeBrowser(config.port);
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await waitUntil(async () => !(await isBrowserRunning(config.port)), 10000, 300);
   }
   const page = await openPageForConfig(config, { headless: false, url: `${YT_ORIGIN}/web` });
   await page.navigate(`${YT_ORIGIN}/web`);

@@ -41,6 +41,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File launcher\build.ps1
 
 或 `npm run launcher:build`。启动器额外支持环境变量 `YUKETANG_READER_PROFILE`（浏览器配置目录）、`YUKETANG_READER_OUT`（输出目录）、`YUKETANG_READER_PORT`（调试端口）；`yuketang-reader.exe --diagnose <文件>` 可输出环境诊断，`--version` 查看版本。
 
+小提示：程序打开后会自动检查雨课堂登录状态并读取课程列表；如果提示 `Chrome 已启动但调试端口 9333 未就绪`，新版本会先自动关闭本工具专用配置目录下残留的 Chrome（例如上次运行留下但端口不同的调试浏览器），再重新启动到正确端口。Chrome 的启动详情写入浏览器配置目录下的 `chrome-launch.log`（默认 `~/.yuketang-reader/chrome-profile/chrome-launch.log`）。
+
 ## 快速开始
 
 ```bash
